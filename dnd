@@ -1,0 +1,153 @@
+import React from "react";
+import DarkFantasyQuizMaze from "./DarkFantasyQuizMaze";
+
+export default function App() {
+  return <DarkFantasyQuizMaze />;
+}
+import { useState, useEffect, useRef } from "react";
+
+export default function DarkFantasyQuizMaze() {
+  const rooms = [
+    { id: -1, q: "If you wish to begin, enter the name of your sponsor", a: "Crym", antechamber: true },
+    { id: 0, q: "What is the name of The Vale?", a: "Parity" },
+    { id: 1, q: "Fourty white horses on a red hill. First they champ. Then they stamp. Then they stand still.", a: "teeth" },
+    { id: 2, q: "It can not be seen, can not be felt. Can not be heard, can not be smelt. It lies behind stars and under hills, and empty holes it fills. It comes first and follows after, ends life, kills laughter.", a: ["dark", "the dark", "darkness"] },
+    { id: 3, q: "What was the answer to question two", a: "Parity" },
+    { id: 4, q: "What numbers were mentioned by name throughout this test", a: "402", code: true, final: true },
+  ];
+
+  const [currentRoom, setCurrentRoom] = useState(0);
+  const [input, setInput] = useState("");
+  const [codeInput, setCodeInput] = useState<string[]>(["", "", ""]);
+  const [unlocked, setUnlocked] = useState<number[]>([0]);
+  const [message, setMessage] = useState("");
+  const [showOverlay, setShowOverlay] = useState(false);
+  const [overlayVisible, setOverlayVisible] = useState(false);
+  const [completed, setCompleted] = useState(false);
+  const [finalBlack, setFinalBlack] = useState(false);
+
+  const corridorRef = useRef<HTMLDivElement>(null);
+
+  const current = rooms[currentRoom];
+
+  const submitAnswer = () => {
+    let isCorrect = false;
+
+    if (current.code) {
+      const entered = codeInput.join("");
+      isCorrect = entered === current.a;
+    } else {
+      const answer = input.toLowerCase().trim();
+      isCorrect = Array.isArray(current.a)
+        ? current.a.map(a => a.toLowerCase()).includes(answer)
+        : answer === current.a.toLowerCase();
+    }
+
+    if (isCorrect) {
+      setShowOverlay(true);
+      setOverlayVisible(true);
+      setMessage(current.final ? "Do not move" : "Correct. Your friends may pass.");
+
+      if (current.final) {
+        setTimeout(() => {
+          setFinalBlack(true);
+        }, 3000); // hold for 3 seconds
+      }
+
+      const nextRoom = currentRoom + 1;
+
+      setTimeout(() => {
+        setOverlayVisible(false);
+        setTimeout(() => {
+          setShowOverlay(false);
+          if (!current.final && nextRoom < rooms.length) {
+            setUnlocked(prev => [...new Set([...prev, nextRoom])]);
+            setCurrentRoom(nextRoom);
+          }
+          setInput("");
+          setCodeInput(["", "", ""]);
+          setMessage("");
+        }, 600);
+      }, 1200);
+    } else {
+      setMessage("Nothing happens.");
+    }
+  };
+
+  useEffect(() => {
+    if (!corridorRef.current) return;
+    corridorRef.current.style.transform = `translateX(-${currentRoom * 160}px)`;
+  }, [currentRoom]);
+
+  return (
+    <>
+      <div className={`min-h-screen font-serif overflow-hidden text-white ${finalBlack ? 'bg-black' : ''}`} style={{ background: "black" }}>
+        {!finalBlack && (
+          <>
+            <h1 className="text-4xl mb-2 text-center tracking-widest p-6">
+              Half shall stay. Half shall go. In order to proceed, you must{' '}
+              <span className="trust-flicker">trust</span> eachother
+            </h1>
+
+            <div className="max-w-xl mx-auto mb-10 p-6 bg-black/70 rounded-2xl border border-white/10">
+              <p className="text-xl mb-6">{current.q}</p>
+
+              {!current.code ? (
+                <input
+                  className="w-full p-3 bg-black border border-zinc-700 rounded-xl mb-4"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder="Speak…"
+                />
+              ) : (
+                <>
+                  <p className="text-center text-white mb-4">What numbers were mentioned by name throughout this test</p>
+                  <div className="flex justify-center gap-3 mb-4">
+                    {codeInput.map((v, i) => (
+                      <input
+                        key={i}
+                        maxLength={1}
+                        value={v}
+                        onChange={(e) => {
+                          const next = [...codeInput];
+                          next[i] = e.target.value.replace(/\D/, "");
+                          setCodeInput(next);
+                        }}
+                        className="w-10 h-14 text-center text-2xl bg-black border border-zinc-700 rounded"
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {!completed && (
+                <button onClick={submitAnswer} className="w-full p-3 rounded-xl bg-purple-900 hover:bg-purple-800 transition">
+                  Invoke
+                </button>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+
+      {showOverlay && (
+        <div className={`fixed inset-0 z-50 flex items-center justify-center bg-black/80 transition-opacity duration-700 ${overlayVisible ? 'opacity-100' : 'opacity-0'}`}>
+          <div className="text-4xl font-serif tracking-widest text-purple-300">{message}</div>
+        </div>
+      )}
+
+      <style jsx global>{`
+        .trust-flicker {
+          color: #c084fc;
+          animation: trustFlicker 2.5s infinite;
+        }
+        @keyframes trustFlicker {
+          0% { opacity: .4; }
+          50% { opacity: 1; }
+          100% { opacity: .6; }
+        }
+      `}</style>
+    </>
+  );
+}
+import { useState, useEffect, useRef } from "react";
